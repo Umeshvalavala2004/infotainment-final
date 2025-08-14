@@ -5,9 +5,69 @@
 
 /* Car Infotainment Design System - Dark Modern Theme */
 
+
 @layer base {
   :root {
-    /* Dark automotive theme */
+    /* Light automotive theme (default) */
+    --background: 0 0% 98%;
+    --foreground: 220 15% 8%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 8%;
+
+    --popover: 0 0% 98%;
+    --popover-foreground: 220 15% 8%;
+
+    --primary: 193 100% 55%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 220 15% 8%;
+
+    --muted: 0 0% 90%;
+    --muted-foreground: 220 15% 40%;
+
+    --accent: 193 100% 55%;
+    --accent-foreground: 0 0% 100%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 0 0% 90%;
+    --input: 0 0% 95%;
+    --ring: 193 100% 55%;
+
+    --radius: 0.75rem;
+
+    /* Custom automotive colors */
+    --automotive-blue: 193 100% 55%;
+    --automotive-orange: 25 95% 53%;
+    --automotive-green: 142 76% 36%;
+    --automotive-red: 0 84% 60%;
+    --automotive-purple: 271 91% 65%;
+    
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(193 100% 55%), hsl(271 91% 65%));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(0 0% 95%));
+    --gradient-glow: radial-gradient(circle at center, hsl(193 100% 55% / 0.3), transparent 70%);
+    
+    /* Shadows */
+    --shadow-glow: 0 0 30px hsl(193 100% 55% / 0.3);
+    --shadow-card: 0 8px 32px hsl(0 0% 80% / 0.4);
+    
+    /* Animations */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  }
+
+  .dark {
+    /* Dark automotive theme overrides */
     --background: 220 15% 8%;
     --foreground: 210 40% 95%;
 
@@ -41,28 +101,12 @@
     --border: 220 15% 20%;
     --input: 220 15% 15%;
     --ring: 193 100% 55%;
-
-    --radius: 0.75rem;
-
-    /* Custom automotive colors */
-    --automotive-blue: 193 100% 55%;
-    --automotive-orange: 25 95% 53%;
-    --automotive-green: 142 76% 36%;
-    --automotive-red: 0 84% 60%;
-    --automotive-purple: 271 91% 65%;
     
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(193 100% 55%), hsl(271 91% 65%));
-    --gradient-card: linear-gradient(145deg, hsl(220 15% 12%), hsl(220 15% 15%));
-    --gradient-glow: radial-gradient(circle at center, hsl(193 100% 55% / 0.3), transparent 70%);
+    /* Dark mode gradients */
+    --gradient-card: linear-gradient(145deg, hsl(220 15% 12%), hsl(220 15% 8%));
     
-    /* Shadows */
-    --shadow-glow: 0 0 30px hsl(193 100% 55% / 0.3);
-    --shadow-card: 0 8px 32px hsl(220 15% 4% / 0.4);
-    
-    /* Animations */
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-bounce: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    /* Dark mode shadows */
+    --shadow-card: 0 8px 32px hsl(0 0% 0% / 0.6);
   }
 }
 
@@ -77,8 +121,11 @@
 
   body {
     @apply bg-background text-foreground;
-    background: radial-gradient(circle at 20% 80%, hsl(220 15% 10%) 0%, hsl(220 15% 8%) 50%, hsl(220 15% 6%) 100%);
     min-height: 100vh;
+  }
+
+  .dark body {
+    background: radial-gradient(circle at 20% 80%, hsl(220 15% 10%) 0%, hsl(220 15% 8%) 50%, hsl(220 15% 6%) 100%);
   }
 
   /* Custom scrollbar */
@@ -102,8 +149,8 @@
 @layer components {
   /* Widget base styles */
   .widget-card {
-    @apply bg-card border border-border rounded-xl backdrop-blur-sm;
-    background: var(--gradient-card);
+    @apply border border-border rounded-xl backdrop-blur-sm;
+    background-color: hsl(var(--card));
     box-shadow: var(--shadow-card);
     transition: var(--transition-smooth);
   }
@@ -150,6 +197,50 @@
   .glass-card {
     @apply backdrop-blur-md bg-card/30 border border-border/50;
     background: linear-gradient(145deg, hsl(var(--card) / 0.3), hsl(var(--card) / 0.1));
+  }
+
+  /* Dark mode specific widget styles */
+  .dark .widget-card {
+    background: linear-gradient(145deg, hsl(220 15% 12%), hsl(220 15% 8%)) !important;
+    border-color: hsl(220 15% 20%) !important;
+  }
+
+  .dark .widget-card:hover {
+    border-color: hsl(193 100% 55% / 0.5) !important;
+    box-shadow: 0 0 30px hsl(193 100% 55% / 0.2) !important;
+  }
+
+  /* Custom slider styling */
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, hsl(193 100% 55%), hsl(271 91% 65%));
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+  }
+
+  .slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .slider::-moz-range-thumb {
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, hsl(193 100% 55%), hsl(271 91% 65%));
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+  }
+
+  .slider::-moz-range-thumb:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   }
 }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Play, Pause, SkipBack, SkipForward, Volume2 } from 'lucide-react';
 
 interface Song {
@@ -11,6 +12,7 @@ interface Song {
 }
 
 const MusicWidget = () => {
+  const navigate = useNavigate();
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSong, setCurrentSong] = useState<Song>({
     title: "Midnight Drive",
@@ -47,7 +49,10 @@ const MusicWidget = () => {
   const progressPercentage = (currentSong.currentTime / currentSong.duration) * 100;
 
   return (
-    <div className="widget-card p-6 cursor-pointer">
+    <div
+  className="widget-card p-6 cursor-pointer text-foreground"
+      onClick={() => navigate('/music')}
+    >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Now Playing</h3>
         <Volume2 className="w-5 h-5 text-accent" />

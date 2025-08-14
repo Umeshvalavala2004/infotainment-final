@@ -2,17 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import { MapPin, Navigation, Search, Route, Clock, Fuel } from 'lucide-react';
 import TopBar from '@/components/TopBar';
 import NavigationComponent from '@/components/Navigation';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 const MapsPage = () => {
   const mapRef = useRef<HTMLDivElement>(null);
+  const leafletMap = useRef<L.Map | null>(null);
+  const quickMarkerRef = useRef<L.Marker | null>(null);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoute, setSelectedRoute] = useState<'fastest' | 'shortest' | 'scenic'>('fastest');
 
   const nearbyPlaces = [
-    { id: 1, name: 'Gas Station', distance: '0.8 km', type: 'fuel', icon: Fuel },
-    { id: 2, name: 'Coffee Shop', distance: '1.2 km', type: 'food', icon: MapPin },
-    { id: 3, name: 'Parking Garage', distance: '2.1 km', type: 'parking', icon: MapPin },
-    { id: 4, name: 'Hospital', distance: '3.5 km', type: 'medical', icon: MapPin },
+    { id: 1, name: 'Gas Station', distance: '0.8 km', type: 'fuel', icon: Fuel, coords: [51.505, -0.09] },
+    { id: 2, name: 'Coffee Shop', distance: '1.2 km', type: 'food', icon: MapPin, coords: [51.507, -0.088] },
+    { id: 3, name: 'Parking Garage', distance: '2.1 km', type: 'parking', icon: MapPin, coords: [51.508, -0.1] },
+    { id: 4, name: 'Hospital', distance: '3.5 km', type: 'medical', icon: MapPin, coords: [51.51, -0.085] },
   ];
 
   const routeOptions = [
@@ -22,25 +27,79 @@ const MapsPage = () => {
   ];
 
   useEffect(() => {
-    // Simulate map initialization
-    if (mapRef.current) {
-      // In a real implementation, this would initialize Leaflet map
-      console.log('Map initialized');
+    if (mapRef.current && !leafletMap.current) {
+      leafletMap.current = L.map(mapRef.current).setView([51.505, -0.09], 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(leafletMap.current);
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          const { latitude, longitude } = pos.coords;
+          leafletMap.current?.setView([latitude, longitude], 14);
+          L.marker([latitude, longitude])
+            .addTo(leafletMap.current!)
+            .bindPopup('You are here')
+            .openPopup();
+        });
+      }
+
+      nearbyPlaces.forEach((place) => {
+        const IconMarker = L.divIcon({
+          className: 'custom-icon',
+          html: `<div style="background:#ff5722;border-radius:50%;width:20px;height:20px;"></div>`,
+        });
+        L.marker(place.coords as [number, number], { icon: IconMarker })
+          .addTo(leafletMap.current!)
+          .bindPopup(place.name);
+      });
     }
   }, []);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery) return;
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}`
+    );
+    const data = await res.json();
+    if (data.length > 0) {
+      const { lat, lon } = data[0];
+      leafletMap.current?.setView([parseFloat(lat), parseFloat(lon)], 14);
+      L.marker([parseFloat(lat), parseFloat(lon)])
+        .addTo(leafletMap.current!)
+        .bindPopup(searchQuery)
+        .openPopup();
+    }
+  };
+
+  const goToLocation = (coords: [number, number], label: string) => {
+    if (!leafletMap.current) return;
+
+    leafletMap.current.flyTo(coords, 15, { duration: 1.2 });
+
+    if (quickMarkerRef.current) {
+      leafletMap.current.removeLayer(quickMarkerRef.current);
+    }
+
+    quickMarkerRef.current = L.marker(coords)
+      .addTo(leafletMap.current)
+      .bindPopup(label)
+      .openPopup();
+  };
 
   return (
     <div className="min-h-screen bg-background">
       <TopBar />
       <NavigationComponent />
-      
+
       <main className="pt-16 pl-20 p-6">
         <div className="max-w-7xl mx-auto animate-fade-in">
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-3xl font-bold text-foreground glow-text">Maps & Navigation</h1>
-            
-            {/* Search Bar */}
-            <div className="relative w-96">
+
+            <form className="relative w-96" onSubmit={handleSearch}>
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
                 type="text"
@@ -49,77 +108,17 @@ const MapsPage = () => {
                 placeholder="Search destinations..."
                 className="w-full pl-10 pr-4 py-3 bg-secondary border border-border rounded-lg text-foreground placeholder-muted-foreground focus:border-accent outline-none transition-colors"
               />
-            </div>
+            </form>
           </div>
 
           <div className="grid grid-cols-12 gap-6">
-            {/* Map Area */}
             <div className="col-span-8">
-              <div className="glass-card p-6 rounded-xl h-[600px]">
-                {/* Map Container */}
-                <div 
-                  ref={mapRef}
-                  className="w-full h-full bg-gradient-to-br from-accent/10 to-automotive-purple/10 rounded-lg relative overflow-hidden"
-                >
-                  {/* Simulated Map Content */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-accent/20 to-transparent transform rotate-45 translate-x-full animate-pulse"></div>
-                  
-                  {/* Current Location */}
-                  <div className="absolute bottom-1/3 left-1/3 w-4 h-4 bg-accent rounded-full animate-glow-pulse">
-                    <div className="absolute inset-0 bg-accent rounded-full animate-ping opacity-75"></div>
-                    <div className="absolute -top-2 -left-2 w-8 h-8 border-2 border-accent rounded-full opacity-50 animate-pulse"></div>
-                  </div>
-                  
-                  {/* Destination */}
-                  <div className="absolute top-1/4 right-1/4">
-                    <MapPin className="w-6 h-6 text-automotive-red drop-shadow-lg" />
-                  </div>
-
-                  {/* Route Line */}
-                  <svg className="absolute inset-0 w-full h-full">
-                    <path
-                      d="M 200 400 Q 300 250 450 150"
-                      stroke="hsl(var(--accent))"
-                      strokeWidth="3"
-                      fill="none"
-                      strokeDasharray="8 4"
-                      className="animate-pulse"
-                    />
-                  </svg>
-
-                  {/* Map Controls */}
-                  <div className="absolute top-4 right-4 space-y-2">
-                    <button className="w-10 h-10 bg-card/90 backdrop-blur-sm rounded-lg flex items-center justify-center hover:bg-accent/20 transition-colors">
-                      <span className="text-lg font-bold text-foreground">+</span>
-                    </button>
-                    <button className="w-10 h-10 bg-card/90 backdrop-blur-sm rounded-lg flex items-center justify-center hover:bg-accent/20 transition-colors">
-                      <span className="text-lg font-bold text-foreground">-</span>
-                    </button>
-                  </div>
-
-                  {/* Navigation Info Overlay */}
-                  <div className="absolute bottom-4 left-4 right-4 bg-card/90 backdrop-blur-sm rounded-lg p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <Navigation className="w-6 h-6 text-accent" />
-                        <div>
-                          <p className="font-semibold text-foreground">Turn right in 800m</p>
-                          <p className="text-sm text-muted-foreground">onto Main Street</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-2xl font-bold text-foreground">18 min</p>
-                        <p className="text-sm text-muted-foreground">12.5 km remaining</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <div className="glass-card p-0 rounded-xl h-[600px]">
+                <div ref={mapRef} className="w-full h-full rounded-lg overflow-hidden"></div>
               </div>
             </div>
 
-            {/* Sidebar */}
             <div className="col-span-4 space-y-6">
-              {/* Route Options */}
               <div className="glass-card p-6 rounded-xl">
                 <h3 className="text-lg font-semibold text-foreground mb-4">Route Options</h3>
                 <div className="space-y-3">
@@ -142,11 +141,15 @@ const MapsPage = () => {
                       </div>
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">{route.distance}</span>
-                        <span className={`text-xs px-2 py-1 rounded-full ${
-                          route.traffic === 'Light' ? 'bg-automotive-green/20 text-automotive-green' :
-                          route.traffic === 'Moderate' ? 'bg-automotive-orange/20 text-automotive-orange' :
-                          'bg-automotive-red/20 text-automotive-red'
-                        }`}>
+                        <span
+                          className={`text-xs px-2 py-1 rounded-full ${
+                            route.traffic === 'Light'
+                              ? 'bg-automotive-green/20 text-automotive-green'
+                              : route.traffic === 'Moderate'
+                              ? 'bg-automotive-orange/20 text-automotive-orange'
+                              : 'bg-automotive-red/20 text-automotive-red'
+                          }`}
+                        >
                           {route.traffic} traffic
                         </span>
                       </div>
@@ -160,14 +163,17 @@ const MapsPage = () => {
                 </button>
               </div>
 
-              {/* Nearby Places */}
               <div className="glass-card p-6 rounded-xl">
                 <h3 className="text-lg font-semibold text-foreground mb-4">Nearby</h3>
                 <div className="space-y-3">
                   {nearbyPlaces.map((place) => {
                     const Icon = place.icon;
                     return (
-                      <div key={place.id} className="flex items-center space-x-3 p-3 bg-card rounded-lg hover:bg-card/80 transition-colors cursor-pointer">
+                      <div
+                        key={place.id}
+                        className="flex items-center space-x-3 p-3 bg-card rounded-lg hover:bg-card/80 transition-colors cursor-pointer"
+                        onClick={() => leafletMap.current?.setView(place.coords as [number, number], 15)}
+                      >
                         <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
                           <Icon className="w-5 h-5 text-accent" />
                         </div>
@@ -188,15 +194,26 @@ const MapsPage = () => {
               <div className="glass-card p-6 rounded-xl">
                 <h3 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h3>
                 <div className="space-y-3">
-                  <button className="w-full btn-automotive">
+                  <button
+                    className="w-full btn-automotive"
+                    onClick={() => goToLocation([17.4576412614159, 78.35187818101468], 'Home')}
+                  >
                     <MapPin className="w-4 h-4 mr-2" />
                     Home
                   </button>
-                  <button className="w-full bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg px-4 py-2 transition-colors">
+
+                  <button
+                    className="w-full bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg px-4 py-2 transition-colors"
+                    onClick={() => goToLocation([17.44838770263863, 78.37523477024492], 'Work')}
+                  >
                     <MapPin className="w-4 h-4 mr-2" />
                     Work
                   </button>
-                  <button className="w-full bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg px-4 py-2 transition-colors">
+
+                  <button
+                    className="w-full bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg px-4 py-2 transition-colors"
+                    onClick={() => goToLocation([13.067439, 80.237617], 'Gas Station')}
+                  >
                     <Fuel className="w-4 h-4 mr-2" />
                     Find Gas Station
                   </button>

@@ -1,44 +1,55 @@
-import { useState, useEffect } from 'react';
-import { Battery, Lock, Unlock, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useCarStatus } from '@/context/CarStatusContext';
+import { Battery, Lock, Unlock, Zap, Gauge } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import carSideView from '@/assets/car-side-view.png';
+import carlogo from '@/assets/car-logo.png'
+import battery from '@/assets/battery.png'
 
-interface CarStatus {
-  speed: number;
-  gear: string;
-  batteryLevel: number;
-  range: number;
-  isLocked: boolean;
-  isCharging: boolean;
-}
 
 const CarStatusWidget = () => {
-  const [carStatus, setCarStatus] = useState<CarStatus>({
-    speed: 0,
-    gear: 'P',
-    batteryLevel: 85,
-    range: 420,
-    isLocked: true,
-    isCharging: false
-  });
-
-  useEffect(() => {
-    // Simulate live car data updates
-    const interval = setInterval(() => {
-      setCarStatus(prev => ({
-        ...prev,
-        speed: prev.gear === 'P' ? 0 : Math.floor(Math.random() * 80),
-        batteryLevel: Math.max(20, prev.batteryLevel + (Math.random() - 0.5) * 2),
-        range: Math.floor(400 + Math.random() * 50)
-      }));
-    }, 2000);
-
-    return () => clearInterval(interval);
-  }, []);
+  const { carStatus, setCarStatus } = useCarStatus();
+  const [showSpeedControls, setShowSpeedControls] = useState(false);
+  const [maxSpeed, setMaxSpeed] = useState(carStatus.speed);
+  const [speedSum, setSpeedSum] = useState(carStatus.speed);
+  const [speedReadings, setSpeedReadings] = useState(1);
+  const navigate = useNavigate();
 
   const gearOptions = ['P', 'R', 'N', 'D'];
   
+  // Handle speed change
+  const handleSpeedChange = (delta: number) => {
+    const newSpeed = Math.round(Math.max(0, Math.min(220, carStatus.speed + delta)));
+    setCarStatus(prev => ({ ...prev, speed: newSpeed }));
+    
+    // Update max speed and average
+    if (newSpeed > maxSpeed) {
+      setMaxSpeed(newSpeed);
+    }
+    setSpeedSum(prev => prev + newSpeed);
+    setSpeedReadings(prev => prev + 1);
+  };
+
+  // Update max speed and average when carStatus.speed changes
+  useEffect(() => {
+    if (carStatus.speed > maxSpeed) {
+      setMaxSpeed(carStatus.speed);
+    }
+    setSpeedSum(prev => prev + carStatus.speed);
+    setSpeedReadings(prev => prev + 1);
+  }, [carStatus.speed]);
+
+  // Alert logic
+  const isLowBattery = carStatus.batteryLevel < 20;
+  const isLowRange = carStatus.range < 40;
+
   return (
-    <div className="widget-card p-6 cursor-pointer col-span-2">
+    <div
+  className={`widget-card p-6 cursor-pointer col-span-2 text-foreground${isLowBattery || isLowRange ? ' ring-2 ring-automotive-red' : ''}`}
+      tabIndex={0}
+      onClick={() => setShowSpeedControls(v => !v)}
+      style={{ position: 'relative' }}
+    >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Vehicle Status</h3>
         <div className="flex items-center space-x-2">
@@ -46,13 +57,12 @@ const CarStatusWidget = () => {
           <span className="text-xs text-success font-medium">LIVE</span>
         </div>
       </div>
-
-      <div className="grid grid-cols-3 gap-6">
+  <div className="grid grid-cols-3 gap-6">
         {/* Car Visual */}
         <div className="flex flex-col items-center justify-center">
           <div className="relative">
             <img 
-              src={carSideView} 
+              src={carlogo} 
               alt="Car" 
               className="w-32 h-16 object-contain filter brightness-110"
             />
@@ -84,7 +94,7 @@ const CarStatusWidget = () => {
         {/* Speed and Gear */}
         <div className="text-center">
           <div className="text-4xl font-bold text-foreground glow-text mb-2">
-            {carStatus.speed}
+            {Math.round(carStatus.speed)}
           </div>
           <div className="text-sm text-muted-foreground mb-4">km/h</div>
           
@@ -143,7 +153,77 @@ const CarStatusWidget = () => {
           </div>
         </div>
       </div>
-    </div>
+      {/* Quick Edit Controls - Now moved to Vehicle Status page */}
+      {showSpeedControls && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            zIndex: 50,
+            background: '#181b20',
+            border: '1px solid #4e5563',
+            borderRadius: 14,
+            padding: 24,
+            boxShadow: '0 4px 16px #0006',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 18,
+            minWidth: 400,
+            maxWidth: '90vw'
+          }}
+          onClick={e => e.stopPropagation()}
+        >
+          <h3 className="text-xl font-semibold mb-4" style={{ color: '#e0e0e0' }}>
+            Vehicle Status Controls
+          </h3>
+          <p className="text-sm text-center mb-4" style={{ color: '#4e5563' }}>
+            All quick edit controls have been moved to the Advanced Dashboard
+          </p>
+          
+          <div className="flex gap-3 w-full">
+            <button
+              style={{ background: '#00bfff', color: 'white', border: 'none', borderRadius: 8, padding: '12px 20px', fontSize: 14, cursor: 'pointer', fontWeight: 600, flex: 1 }}
+              onClick={() => { window.location.href = '/vehicle-speed-test'; }}
+            >
+              Vehicle Speed Test
+            </button>
+            <button
+              style={{ background: '#28a745', color: 'white', border: 'none', borderRadius: 8, padding: '12px 20px', fontSize: 14, cursor: 'pointer', fontWeight: 600, flex: 1 }}
+              onClick={() => navigate('/vehicle-status')}
+            >
+              <Gauge className="w-4 h-4 inline mr-2" />
+              Advanced Dashboard
+            </button>
+          </div>
+          
+          <button
+            style={{ background: '#4e5563', color: 'white', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 14, cursor: 'pointer', width: '100%' }}
+            onClick={() => setShowSpeedControls(false)}
+          >
+            Close
+          </button>
+        </div>
+      )}
+    {/* Notification Alert at bottom */}
+    {(isLowBattery || isLowRange) && (
+      <div className="mt-6 p-3 rounded-lg bg-automotive-red/20 border border-automotive-red text-automotive-red text-center font-semibold animate-pulse">
+        {isLowBattery && (
+          <div className="flex items-center justify-center gap-2">
+        <img
+          src={battery}
+          alt="Low Battery"
+          style={{ width: 28, height: 28 }}
+        />
+        <span>Battery is low ({Math.round(carStatus.batteryLevel)}%)</span>
+          </div>
+        )}
+        {isLowRange && <div>⚠️ Fuel/Range is low ({carStatus.range} km left)</div>}
+      </div>
+    )}
+  </div>
   );
 };
 

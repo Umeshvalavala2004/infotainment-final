@@ -1,10 +1,11 @@
-import { Phone, Music, MapPin, Settings } from 'lucide-react';
+import { Home, Phone, Music, MapPin, Settings, Gauge } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 const navigationItems = [
   { id: 'phone', icon: Phone, path: '/phone', label: 'Phone' },
   { id: 'music', icon: Music, path: '/music', label: 'Music' },
   { id: 'maps', icon: MapPin, path: '/maps', label: 'Maps' },
+  { id: 'vehicle-status', icon: Gauge, path: '/vehicle-status', label: 'Vehicle Status' },
   { id: 'settings', icon: Settings, path: '/settings', label: 'Settings' },
 ];
 
@@ -22,8 +23,9 @@ const Navigation = () => {
             ? 'bg-accent text-accent-foreground shadow-glow' 
             : 'bg-secondary hover:bg-accent/20 text-muted-foreground hover:text-accent'
         }`}
+        title="Home"
       >
-        <div className="w-6 h-6 bg-accent rounded-sm"></div>
+        <Home className="w-6 h-6" />
       </button>
 
       {/* Navigation items */}

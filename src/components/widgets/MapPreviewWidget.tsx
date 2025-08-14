@@ -9,7 +9,7 @@ const MapPreviewWidget = () => {
   };
 
   return (
-    <div className="widget-card p-6 cursor-pointer col-span-2">
+  <div className="widget-card p-6 cursor-pointer col-span-2 text-foreground">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Navigation</h3>
         <div className="flex items-center space-x-2">

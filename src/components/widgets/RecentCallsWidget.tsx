@@ -30,7 +30,7 @@ const RecentCallsWidget = () => {
   };
 
   return (
-    <div className="widget-card p-6 cursor-pointer">
+  <div className="widget-card p-6 cursor-pointer text-foreground">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Recent Calls</h3>
         <Phone className="w-5 h-5 text-accent" />
