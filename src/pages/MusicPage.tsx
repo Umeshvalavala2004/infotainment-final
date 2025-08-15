@@ -1,71 +1,94 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Volume2, Search, Shuffle, Repeat } from 'lucide-react';
 import TopBar from '@/components/TopBar';
 import Navigation from '@/components/Navigation';
+import { useMusic } from '@/context/MusicContext';
+
+interface SearchResult {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  albumArt: string;
+  duration: number;
+  currentTime: number;
+  previewUrl?: string;
+}
 
 const MusicPage = () => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentSong, setCurrentSong] = useState(0);
-  const [playlist, setPlaylist] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { 
+    isPlaying, 
+    currentSong, 
+    playlist, 
+    playPause, 
+    nextSong, 
+    previousSong, 
+    setCurrentSong,
+    audioRef
+  } = useMusic();
+  
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const audioRef = useRef(null);
-
-  // Default fallback song
-  const defaultPlaylist = [
-    {
-      id: "default-1",
-      title: "Default Car Vibes",
-      artist: "Unknown Artist",
-      duration: "3:45",
-      albumArt: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=facearea&w=300&h=300", // Example image URL
-      previewUrl: "/default-song.mp3"  // Put this MP3 in public folder
-    }
-  ];
-
+  // Search for songs using iTunes API
   useEffect(() => {
     if (searchQuery.trim() === "") {
-      setPlaylist(defaultPlaylist);
+      setSearchResults([]);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchQuery)}&media=music&limit=10`)
-      .then(res => res.json())
-      .then(data => {
-        if (!data.results || data.results.length === 0) {
-          setPlaylist(defaultPlaylist);
-        } else {
-          const tracks = data.results.map(track => ({
-            id: track.trackId,
-            title: track.trackName,
-            artist: track.artistName,
-            duration: `${Math.floor(track.trackTimeMillis / 60000)}:${String(Math.floor((track.trackTimeMillis % 60000) / 1000)).padStart(2, '0')}`,
-            albumArt: track.artworkUrl100.replace("100x100", "300x300"),
-            previewUrl: track.previewUrl
-          }));
-          setPlaylist(tracks);
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        setPlaylist(defaultPlaylist);
-        setLoading(false);
-      });
+    
+    // Add delay to avoid too many API calls
+    const timeoutId = setTimeout(() => {
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchQuery)}&media=music&limit=20`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.results && data.results.length > 0) {
+            const tracks = data.results.map((track: any) => ({
+              id: track.trackId.toString(),
+              title: track.trackName || "Unknown Title",
+              artist: track.artistName || "Unknown Artist",
+              album: track.collectionName || "Unknown Album",
+              albumArt: track.artworkUrl100?.replace("100x100", "300x300") || "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop",
+              duration: Math.floor((track.trackTimeMillis || 180000) / 1000), // Convert to seconds
+              currentTime: 0,
+              previewUrl: track.previewUrl
+            }));
+            setSearchResults(tracks);
+          } else {
+            setSearchResults([]);
+          }
+          setLoading(false);
+        })
+        .catch((error) => {
+          console.error('Search error:', error);
+          setSearchResults([]);
+          setLoading(false);
+        });
+    }, 500); // 500ms delay
+
+    return () => clearTimeout(timeoutId);
   }, [searchQuery]);
 
   const handlePlayPause = () => {
-    if (!audioRef.current) return;
-
-    if (isPlaying) {
-      audioRef.current.pause();
-    } else {
-      audioRef.current.play();
-    }
-    setIsPlaying(!isPlaying);
+    playPause();
   };
+
+  const handleSongSelect = (song: SearchResult) => {
+    // Set the current song - this will trigger auto-play in the context
+    setCurrentSong(song);
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const progressPercentage = (currentSong.currentTime / currentSong.duration) * 100;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -76,7 +99,7 @@ const MusicPage = () => {
         <div className="max-w-6xl mx-auto animate-fade-in">
           {/* Search bar */}
           <div className="flex items-center justify-between mb-8">
-            <h1 className="text-3xl font-bold glow-text">Music</h1>
+            <h1 className="text-3xl font-bold">Music</h1>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
@@ -84,7 +107,7 @@ const MusicPage = () => {
                 placeholder="Search songs, artists..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-4 py-2 bg-card/50 border border-border rounded-lg text-foreground placeholder-muted-foreground focus:border-accent outline-none transition-colors"
+                className="pl-10 pr-4 py-2 bg-card/50 border border-border rounded-lg text-foreground placeholder-muted-foreground focus:border-accent outline-none transition-colors w-80"
               />
             </div>
           </div>
@@ -95,67 +118,97 @@ const MusicPage = () => {
               <div className="bg-card/40 backdrop-blur-lg p-6 rounded-xl border border-border mb-6">
                 <h2 className="text-xl font-semibold mb-4">Now Playing</h2>
 
-                {loading ? (
-                  <div className="h-60 bg-muted animate-pulse rounded-lg"></div>
-                ) : (
-                  <>
-                    <img
-                      src={playlist[currentSong]?.albumArt}
-                      alt={playlist[currentSong]?.title}
-                      className="w-full aspect-square object-cover rounded-lg shadow-lg mb-4"
+                <img
+                  src={currentSong.albumArt}
+                  alt={currentSong.title}
+                  className="w-full aspect-square object-cover rounded-lg shadow-lg mb-4"
+                />
+                <h3 className="text-xl font-bold">{currentSong.title}</h3>
+                <p className="text-accent">{currentSong.artist}</p>
+                <p className="text-sm text-muted-foreground">{currentSong.album}</p>
+
+                {/* Progress Bar */}
+                <div className="mt-4 mb-4">
+                  <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-accent transition-all duration-1000 ease-linear"
+                      style={{ width: `${progressPercentage}%` }}
                     />
-                    <h3 className="text-xl font-bold">{playlist[currentSong]?.title}</h3>
-                    <p className="text-accent">{playlist[currentSong]?.artist}</p>
-                  </>
-                )}
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                    <span>{formatTime(currentSong.currentTime)}</span>
+                    <span>{formatTime(currentSong.duration)}</span>
+                  </div>
+                </div>
 
                 <div className="flex items-center justify-center space-x-6 mt-6">
                   <button><Shuffle className="text-muted-foreground" /></button>
-                  <button onClick={() => setCurrentSong(Math.max(0, currentSong - 1))}><SkipBack /></button>
+                  <button onClick={previousSong}><SkipBack /></button>
                   <button onClick={handlePlayPause} className="bg-accent p-4 rounded-full text-accent-foreground">
                     {isPlaying ? <Pause /> : <Play />}
                   </button>
-                  <button onClick={() => setCurrentSong(Math.min(playlist.length - 1, currentSong + 1))}><SkipForward /></button>
+                  <button onClick={nextSong}><SkipForward /></button>
                   <button><Repeat className="text-muted-foreground" /></button>
                 </div>
-
-                {/* Hidden Audio Player */}
-                {!loading && (
-                  <audio
-                    ref={audioRef}
-                    src={playlist[currentSong]?.previewUrl}
-                    onEnded={() => setIsPlaying(false)}
-                  />
-                )}
               </div>
             </div>
 
-            {/* Playlist */}
+            {/* Search Results / Playlist */}
             <div className="col-span-8">
               <div className="bg-card/40 backdrop-blur-lg p-6 rounded-xl border border-border">
-                <h2 className="text-xl font-semibold mb-4">Playlist</h2>
+                <h2 className="text-xl font-semibold mb-4">
+                  {searchQuery ? 'Search Results' : 'Your Playlist'}
+                </h2>
+                
                 {loading ? (
                   <div className="space-y-3">
                     {[...Array(5)].map((_, i) => (
                       <div key={i} className="h-14 bg-muted animate-pulse rounded-lg"></div>
                     ))}
                   </div>
-                ) : (
+                ) : searchQuery ? (
+                  // Show search results
                   <div className="space-y-3">
-                    {playlist.map((song, index) => (
+                    {searchResults.length > 0 ? (
+                      searchResults.map((song) => (
+                        <div
+                          key={song.id}
+                          onClick={() => handleSongSelect(song)}
+                          className={`flex items-center space-x-4 p-3 rounded-lg cursor-pointer transition-all ${
+                            song.id === currentSong.id ? 'bg-accent/20 border border-accent' : 'hover:bg-muted/60'
+                          }`}
+                        >
+                          <img src={song.albumArt} alt={song.title} className="w-12 h-12 rounded-lg object-cover" />
+                          <div className="flex-1">
+                            <p className={`${song.id === currentSong.id ? 'text-accent' : 'text-foreground'}`}>{song.title}</p>
+                            <p className="text-sm text-muted-foreground">{song.artist}</p>
+                          </div>
+                          <span className="text-muted-foreground">{formatTime(song.duration)}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-muted-foreground py-8">
+                        No songs found. Try a different search term.
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  // Show default playlist
+                  <div className="space-y-3">
+                    {playlist.map((song) => (
                       <div
                         key={song.id}
-                        onClick={() => setCurrentSong(index)}
+                        onClick={() => setCurrentSong(song)}
                         className={`flex items-center space-x-4 p-3 rounded-lg cursor-pointer transition-all ${
-                          index === currentSong ? 'bg-accent/20 border border-accent' : 'hover:bg-muted/60'
+                          song.id === currentSong.id ? 'bg-accent/20 border border-accent' : 'hover:bg-muted/60'
                         }`}
                       >
-                        <img src={song.albumArt} alt={song.title} className="w-12 h-12 rounded-lg" />
+                        <img src={song.albumArt} alt={song.title} className="w-12 h-12 rounded-lg object-cover" />
                         <div className="flex-1">
-                          <p className={`${index === currentSong ? 'text-accent' : 'text-foreground'}`}>{song.title}</p>
+                          <p className={`${song.id === currentSong.id ? 'text-accent' : 'text-foreground'}`}>{song.title}</p>
                           <p className="text-sm text-muted-foreground">{song.artist}</p>
                         </div>
-                        <span className="text-muted-foreground">{song.duration}</span>
+                        <span className="text-muted-foreground">{formatTime(song.duration)}</span>
                       </div>
                     ))}
                   </div>

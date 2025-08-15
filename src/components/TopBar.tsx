@@ -32,7 +32,7 @@ const TopBar = () => {
     <div className="fixed top-0 left-20 right-0 h-16 bg-card/30 backdrop-blur-md border-b border-border flex items-center justify-between px-6 z-30">
       {/* Left side - Current Time */}
       <div className="flex items-center space-x-4">
-        <div className="text-2xl font-bold text-foreground glow-text">
+        <div className="text-2xl font-bold text-foreground">
           {formatTime(currentTime)}
         </div>
       </div>

@@ -1,6 +1,14 @@
 import { MapPin, Navigation, Clock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 const MapPreviewWidget = () => {
+  const navigate = useNavigate();
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const leafletMapRef = useRef<L.Map | null>(null);
+
   const routeInfo = {
     destination: 'Downtown Office',
     distance: '12.5 km',
@@ -8,8 +16,43 @@ const MapPreviewWidget = () => {
     traffic: 'Light traffic'
   };
 
+  useEffect(() => {
+    if (mapContainerRef.current && !leafletMapRef.current) {
+      leafletMapRef.current = L.map(mapContainerRef.current, {
+        center: [51.505, -0.09],
+        zoom: 12,
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+      });
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(leafletMapRef.current);
+
+      L.marker([51.505, -0.09]).addTo(leafletMapRef.current).bindPopup('Preview area');
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          const { latitude, longitude } = pos.coords;
+          leafletMapRef.current?.setView([latitude, longitude], 13);
+          L.marker([latitude, longitude]).addTo(leafletMapRef.current!).bindPopup('You are near here');
+        });
+      }
+    }
+
+    return () => {
+      if (leafletMapRef.current) {
+        leafletMapRef.current.remove();
+        leafletMapRef.current = null;
+      }
+    };
+  }, []);
+
   return (
-  <div className="widget-card p-6 cursor-pointer col-span-2 text-foreground">
+    <div className="widget-card p-6 col-span-2 text-foreground">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Navigation</h3>
         <div className="flex items-center space-x-2">
@@ -19,32 +62,9 @@ const MapPreviewWidget = () => {
       </div>
 
       <div className="flex items-center space-x-6">
-        {/* Map Preview */}
-        <div className="flex-1 h-24 bg-gradient-to-br from-accent/20 to-automotive-purple/20 rounded-lg relative overflow-hidden">
-          {/* Simulated map with route */}
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-accent/30 to-transparent transform rotate-45 translate-x-full animate-pulse"></div>
-          
-          {/* Current location dot */}
-          <div className="absolute bottom-4 left-4 w-3 h-3 bg-accent rounded-full animate-glow-pulse">
-            <div className="absolute inset-0 bg-accent rounded-full animate-ping opacity-75"></div>
-          </div>
-          
-          {/* Destination marker */}
-          <div className="absolute top-4 right-4">
-            <MapPin className="w-4 h-4 text-automotive-red" />
-          </div>
-
-          {/* Route line simulation */}
-          <svg className="absolute inset-0 w-full h-full">
-            <path
-              d="M 16 20 Q 30 10 50 16"
-              stroke="hsl(var(--accent))"
-              strokeWidth="2"
-              fill="none"
-              strokeDasharray="4 2"
-              className="animate-pulse"
-            />
-          </svg>
+        {/* Live Map Preview */}
+        <div className="flex-1 h-24 rounded-lg overflow-hidden">
+          <div ref={mapContainerRef} className="w-full h-full" />
         </div>
 
         {/* Route Info */}
@@ -73,7 +93,7 @@ const MapPreviewWidget = () => {
             </div>
           </div>
 
-          <button className="btn-automotive text-sm px-4 py-2">
+          <button className="btn-automotive text-sm px-4 py-2" onClick={() => navigate('/maps')}>
             Navigate
           </button>
         </div>

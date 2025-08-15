@@ -36,9 +36,8 @@ import Navigation from "@/components/Navigation";
 
 const SettingsPage = () => {
   const { theme, setTheme } = useTheme();
-  const { volume, setVolume } = useVolume();
+  const { volume, setVolume, brightness, setBrightness } = useVolume();
   const defaultSettings = {
-    brightness: 60,
     notifications: true,
     bluetooth: true,
     wifi: true,
@@ -73,13 +72,13 @@ const SettingsPage = () => {
     setSettings(defaultSettings);
     setTheme("dark");
     setVolume(50);
+    setBrightness(100);
   };
 
   const settingSections = [
     {
       title: "Display & Theme",
       icon: Monitor,
-      color: "from-blue-500 to-purple-600",
       items: [
         {
           id: "theme",
@@ -90,9 +89,9 @@ const SettingsPage = () => {
         {
           id: "brightness",
           label: "Brightness",
-          type: "slider",
-          value: settings.brightness,
-          min: 0,
+          type: "brightness-slider",
+          value: brightness,
+          min: 20,
           max: 100,
         },
       ],
@@ -100,7 +99,6 @@ const SettingsPage = () => {
     {
       title: "Audio & Voice",
       icon: Volume2,
-      color: "from-green-500 to-emerald-600",
       items: [
         {
           id: "volume",
@@ -127,7 +125,6 @@ const SettingsPage = () => {
     {
       title: "Connectivity",
       icon: Wifi,
-      color: "from-orange-500 to-red-600",
       items: [
         {
           id: "wifi",
@@ -152,7 +149,6 @@ const SettingsPage = () => {
     {
       title: "Privacy & Security",
       icon: Lock,
-      color: "from-purple-500 to-pink-600",
       items: [
         {
           id: "autoLock",
@@ -171,7 +167,6 @@ const SettingsPage = () => {
     {
       title: "Language & Region",
       icon: Globe,
-      color: "from-indigo-500 to-blue-600",
       items: [
         {
           id: "language",
@@ -195,15 +190,15 @@ const SettingsPage = () => {
       <Navigation />
 
       <main className="pt-16 pl-20 p-6">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto animate-fade-in">
           {/* Header */}
           <div className="mb-8">
             <div className="flex items-center space-x-3 mb-4">
-              <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl">
-                <SettingsIcon className="w-8 h-8 text-white" />
+              <div className="p-3 bg-accent rounded-xl">
+                <SettingsIcon className="w-8 h-8 text-accent-foreground" />
               </div>
               <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                <h1 className="text-3xl font-bold text-foreground">
                   Settings
                 </h1>
                 <p className="text-muted-foreground">Customize your driving experience</p>
@@ -211,7 +206,7 @@ const SettingsPage = () => {
             </div>
             <button 
               onClick={resetDefaults} 
-              className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
+              className="bg-secondary hover:bg-secondary/80 text-secondary-foreground px-6 py-3 rounded-lg font-medium transition-colors"
             >
               <RefreshCw className="w-4 h-4 inline mr-2" />
               Reset to Defaults
@@ -224,19 +219,19 @@ const SettingsPage = () => {
               {settingSections.map((section) => {
                 const SectionIcon = section.icon;
                 return (
-                  <div key={section.title} className="bg-card/5 backdrop-blur-xl border border-border/10 rounded-2xl p-6 hover:bg-card/10 transition-all duration-300 group">
+                  <div key={section.title} className="widget-card p-6">
                     <div className="flex items-center mb-6">
-                      <div className={`p-3 bg-gradient-to-r ${section.color} rounded-xl mr-4 group-hover:scale-110 transition-transform duration-300`}>
-                        <SectionIcon className="w-6 h-6 text-white" />
+                      <div className="p-3 bg-accent rounded-lg mr-4">
+                        <SectionIcon className="w-6 h-6 text-accent-foreground" />
                       </div>
-                      <h2 className="text-2xl font-bold text-foreground">{section.title}</h2>
+                      <h2 className="text-xl font-semibold text-foreground">{section.title}</h2>
                     </div>
                     <div className="space-y-4">
                       {section.items.map((item) => (
-                        <div key={item.id} className="flex justify-between items-center py-4 px-4 bg-card/5 rounded-xl hover:bg-card/10 transition-colors duration-200">
+                        <div key={item.id} className="flex justify-between items-center py-4 px-4 bg-muted/50 rounded-lg hover:bg-muted/80 transition-colors">
                           <div className="flex items-center space-x-3">
-                            <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-                            <label className="text-lg font-medium text-foreground">{item.label}</label>
+                            <div className="w-2 h-2 bg-accent rounded-full"></div>
+                            <label className="text-sm font-medium text-foreground">{item.label}</label>
                           </div>
                           
                           {item.type === "toggle" && (
@@ -251,10 +246,10 @@ const SettingsPage = () => {
                               <label
                                 htmlFor={item.id}
                                 className={`block w-14 h-8 rounded-full transition-colors duration-300 cursor-pointer ${
-                                  item.value ? 'bg-gradient-to-r from-blue-500 to-purple-600' : 'bg-muted'
+                                  item.value ? 'bg-accent' : 'bg-muted'
                                 }`}
                               >
-                                <div className={`w-6 h-6 bg-white rounded-full transition-transform duration-300 transform ${
+                                <div className={`w-6 h-6 bg-background rounded-full transition-transform duration-300 transform ${
                                   item.value ? 'translate-x-6' : 'translate-x-1'
                                 } mt-1`}></div>
                               </label>
@@ -271,7 +266,21 @@ const SettingsPage = () => {
                                 onChange={(e) => updateSetting(item.id, Number(e.target.value))}
                                 className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer slider"
                               />
-                              <span className="text-lg font-semibold text-blue-400 min-w-[3rem]">{item.value}%</span>
+                              <span className="text-sm font-semibold text-accent min-w-[3rem]">{item.value}%</span>
+                            </div>
+                          )}
+
+                          {item.type === "brightness-slider" && (
+                            <div className="flex items-center space-x-4 w-48">
+                              <input
+                                type="range"
+                                min={item.min}
+                                max={item.max}
+                                value={brightness}
+                                onChange={(e) => setBrightness(Number(e.target.value))}
+                                className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer slider"
+                              />
+                              <span className="text-sm font-semibold text-accent min-w-[3rem]">{brightness}%</span>
                             </div>
                           )}
                           
@@ -279,10 +288,10 @@ const SettingsPage = () => {
                             <div className="flex space-x-2">
                               <button
                                 onClick={() => setTheme("light")}
-                                className={`px-4 py-2 rounded-xl flex items-center space-x-2 transition-all duration-300 ${
+                                className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors ${
                                   theme === "light" 
-                                    ? "bg-gradient-to-r from-yellow-400 to-orange-500 text-white shadow-lg" 
-                                    : "bg-muted hover:bg-muted/80 text-muted-foreground"
+                                    ? "bg-accent text-accent-foreground" 
+                                    : "bg-secondary hover:bg-secondary/80 text-secondary-foreground"
                                 }`}
                               >
                                 <Sun className="w-4 h-4" /> 
@@ -290,10 +299,10 @@ const SettingsPage = () => {
                               </button>
                               <button
                                 onClick={() => setTheme("dark")}
-                                className={`px-4 py-2 rounded-xl flex items-center space-x-2 transition-all duration-300 ${
+                                className={`px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors ${
                                   theme === "dark" 
-                                    ? "bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg" 
-                                    : "bg-muted hover:bg-muted/80 text-muted-foreground"
+                                    ? "bg-accent text-accent-foreground" 
+                                    : "bg-secondary hover:bg-secondary/80 text-secondary-foreground"
                                 }`}
                               >
                                 <Moon className="w-4 h-4" /> 
@@ -304,7 +313,7 @@ const SettingsPage = () => {
                           
                           {item.type === "volume-slider" && (
                             <div className="flex items-center space-x-3 w-56">
-                              <Volume2 className="w-5 h-5 text-blue-400" />
+                              <Volume2 className="w-5 h-5 text-accent" />
                               <input
                                 type="range"
                                 min={item.min}
@@ -313,7 +322,7 @@ const SettingsPage = () => {
                                 onChange={(e) => setVolume(Number(e.target.value))}
                                 className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer slider"
                               />
-                              <span className="text-lg font-semibold text-blue-400 min-w-[3rem]">{volume}%</span>
+                              <span className="text-sm font-semibold text-accent min-w-[3rem]">{volume}%</span>
                             </div>
                           )}
 
@@ -321,7 +330,7 @@ const SettingsPage = () => {
                             <select
                               value={item.value}
                               onChange={(e) => updateSetting(item.id, e.target.value)}
-                              className="bg-muted border border-border rounded-xl px-4 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              className="bg-muted border border-border rounded-lg px-4 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
                             >
                               {item.options?.map((option) => (
                                 <option key={option.value} value={option.value}>
@@ -341,21 +350,21 @@ const SettingsPage = () => {
             {/* Profile & System Info */}
             <div className="col-span-4 space-y-6">
               {/* Profile Card */}
-              <div className="bg-gradient-to-br from-blue-500/20 to-purple-600/20 backdrop-blur-xl border border-border/10 rounded-2xl p-6">
+              <div className="widget-card p-6">
                 <div className="flex items-center space-x-4 mb-4">
-                  <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                    <User className="w-8 h-8 text-white" />
+                  <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center">
+                    <User className="w-8 h-8 text-accent-foreground" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-foreground">{profile.name}</h3>
+                    <h3 className="text-lg font-semibold text-foreground">{profile.name}</h3>
                     <div className="flex items-center space-x-2">
-                      <Crown className="w-4 h-4 text-yellow-400" />
-                      <span className="text-sm text-blue-300">{profile.membership}</span>
+                      <Crown className="w-4 h-4 text-accent" />
+                      <span className="text-sm text-muted-foreground">{profile.membership}</span>
                     </div>
                   </div>
                 </div>
                 <button
-                  className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-4 py-3 rounded-xl font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
+                  className="w-full btn-automotive"
                   onClick={() => setShowProfileModal(true)}
                 >
                   <User className="w-4 h-4 inline mr-2" />
@@ -364,19 +373,19 @@ const SettingsPage = () => {
               </div>
 
               {/* Vehicle Card */}
-              <div className="bg-gradient-to-br from-green-500/20 to-emerald-600/20 backdrop-blur-xl border border-border/10 rounded-2xl p-6">
+              <div className="widget-card p-6">
                 <div className="flex items-center space-x-4 mb-4">
-                  <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-600 rounded-full flex items-center justify-center">
-                    <CarIcon className="w-8 h-8 text-white" />
+                  <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center">
+                    <CarIcon className="w-8 h-8 text-accent-foreground" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-foreground">Vehicle</h3>
-                    <p className="text-sm text-green-300">{vehicle.model}</p>
-                    <p className="text-sm text-green-300">{vehicle.year}</p>
+                    <h3 className="text-lg font-semibold text-foreground">Vehicle</h3>
+                    <p className="text-sm text-muted-foreground">{vehicle.model}</p>
+                    <p className="text-sm text-muted-foreground">{vehicle.year}</p>
                   </div>
                 </div>
                 <button
-                  className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-4 py-3 rounded-xl font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
+                  className="w-full btn-automotive"
                   onClick={() => setShowVehicleModal(true)}
                 >
                   <Car className="w-4 h-4 inline mr-2" />
@@ -385,19 +394,19 @@ const SettingsPage = () => {
               </div>
 
               {/* System Updates Card */}
-              <div className="bg-gradient-to-br from-orange-500/20 to-red-600/20 backdrop-blur-xl border border-border/10 rounded-2xl p-6">
+              <div className="widget-card p-6">
                 <div className="flex items-center space-x-4 mb-4">
-                  <div className="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-600 rounded-full flex items-center justify-center">
-                    <Zap className="w-8 h-8 text-white" />
+                  <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center">
+                    <Zap className="w-8 h-8 text-accent-foreground" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-foreground">System</h3>
-                    <p className="text-sm text-orange-300">Keep your system updated</p>
+                    <h3 className="text-lg font-semibold text-foreground">System</h3>
+                    <p className="text-sm text-muted-foreground">Keep your system updated</p>
                   </div>
                 </div>
                 <button
                   onClick={handleCheckUpdates}
-                  className="w-full bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white px-4 py-3 rounded-xl font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center"
+                  className="w-full btn-automotive flex items-center justify-center"
                 >
                   {updateStatus === "loading" && <Loader2 className="animate-spin w-4 h-4 mr-2" />}
                   {updateStatus === "success" && <CheckCircle className="w-4 h-4 mr-2" />}
@@ -407,19 +416,19 @@ const SettingsPage = () => {
               </div>
 
               {/* Emergency Card */}
-              <div className="bg-gradient-to-br from-red-500/20 to-pink-600/20 backdrop-blur-xl border border-red-500/30 rounded-2xl p-6">
+              <div className="widget-card p-6 border border-red-500/20">
                 <div className="flex items-center space-x-4 mb-4">
-                  <div className="w-16 h-16 bg-gradient-to-r from-red-500 to-pink-600 rounded-full flex items-center justify-center">
+                  <div className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center">
                     <AlertTriangle className="w-8 h-8 text-white" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-red-400">Emergency</h3>
-                    <p className="text-sm text-red-300">Quick emergency access</p>
+                    <h3 className="text-lg font-semibold text-foreground">Emergency</h3>
+                    <p className="text-sm text-muted-foreground">Quick emergency access</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowEmergencyConfirm(true)}
-                  className="w-full bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white px-4 py-3 rounded-xl font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center"
+                  className="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-lg font-medium transition-colors flex items-center justify-center"
                 >
                   <AlertTriangle className="w-4 h-4 mr-2" /> 
                   Emergency Call
@@ -430,15 +439,15 @@ const SettingsPage = () => {
         </div>
       </main>
 
-      {/* Enhanced Profile Modal */}
+      {/* Profile Modal */}
       {showProfileModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50">
-          <div className="bg-card border border-border rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+          <div className="bg-card border border-border rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl">
             <div className="flex items-center space-x-3 mb-6">
-              <div className="p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl">
-                <User className="w-6 h-6 text-white" />
+              <div className="p-3 bg-accent rounded-lg">
+                <User className="w-6 h-6 text-accent-foreground" />
               </div>
-              <h2 className="text-2xl font-bold text-foreground">Edit Profile</h2>
+              <h2 className="text-xl font-semibold text-foreground">Edit Profile</h2>
             </div>
             <div className="space-y-4">
               <div>
@@ -446,7 +455,7 @@ const SettingsPage = () => {
                 <input
                   value={profile.name}
                   onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
-                  className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors"
                   placeholder="Enter your name"
                 />
               </div>
@@ -455,20 +464,20 @@ const SettingsPage = () => {
                 <input
                   value={profile.membership}
                   onChange={(e) => setProfile((p) => ({ ...p, membership: e.target.value }))}
-                  className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors"
                   placeholder="Enter membership type"
                 />
               </div>
             </div>
             <div className="flex space-x-3 mt-6">
               <button 
-                className="flex-1 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-4 py-3 rounded-xl font-medium transition-all duration-300" 
+                className="flex-1 btn-automotive" 
                 onClick={() => setShowProfileModal(false)}
               >
                 Save Changes
               </button>
               <button 
-                className="flex-1 bg-muted hover:bg-muted/80 text-foreground px-4 py-3 rounded-xl font-medium transition-all duration-300" 
+                className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground px-4 py-3 rounded-lg font-medium transition-colors" 
                 onClick={() => setShowProfileModal(false)}
               >
                 Cancel
@@ -478,15 +487,15 @@ const SettingsPage = () => {
         </div>
       )}
 
-      {/* Enhanced Vehicle Modal */}
+      {/* Vehicle Modal */}
       {showVehicleModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50">
-          <div className="bg-card border border-border rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+          <div className="bg-card border border-border rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl">
             <div className="flex items-center space-x-3 mb-6">
-              <div className="p-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl">
-                <CarIcon className="w-6 h-6 text-white" />
+              <div className="p-3 bg-accent rounded-lg">
+                <CarIcon className="w-6 h-6 text-accent-foreground" />
               </div>
-              <h2 className="text-2xl font-bold text-foreground">Edit Vehicle</h2>
+              <h2 className="text-xl font-semibold text-foreground">Edit Vehicle</h2>
             </div>
             <div className="space-y-4">
               <div>
@@ -494,7 +503,7 @@ const SettingsPage = () => {
                 <input
                   value={vehicle.model}
                   onChange={(e) => setVehicle((v) => ({ ...v, model: e.target.value }))}
-                  className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors"
                   placeholder="Enter vehicle model"
                 />
               </div>
@@ -504,20 +513,20 @@ const SettingsPage = () => {
                   type="number"
                   value={vehicle.year}
                   onChange={(e) => setVehicle((v) => ({ ...v, year: Number(e.target.value) }))}
-                  className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
+                  className="w-full bg-muted border border-border rounded-lg px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-colors"
                   placeholder="Enter vehicle year"
                 />
               </div>
             </div>
             <div className="flex space-x-3 mt-6">
               <button 
-                className="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-4 py-3 rounded-xl font-medium transition-all duration-300" 
+                className="flex-1 btn-automotive" 
                 onClick={() => setShowVehicleModal(false)}
               >
                 Save Changes
               </button>
               <button 
-                className="flex-1 bg-muted hover:bg-muted/80 text-foreground px-4 py-3 rounded-xl font-medium transition-all duration-300" 
+                className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground px-4 py-3 rounded-lg font-medium transition-colors" 
                 onClick={() => setShowVehicleModal(false)}
               >
                 Cancel
@@ -527,26 +536,26 @@ const SettingsPage = () => {
         </div>
       )}
 
-      {/* Enhanced Emergency Confirmation Modal */}
+      {/* Emergency Confirmation Modal */}
       {showEmergencyConfirm && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex justify-center items-center z-50">
-          <div className="bg-card border border-red-500/50 rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+          <div className="bg-card border border-red-500/50 rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl">
             <div className="flex items-center space-x-3 mb-6">
-              <div className="p-3 bg-gradient-to-r from-red-500 to-pink-600 rounded-xl">
+              <div className="p-3 bg-red-500 rounded-lg">
                 <AlertTriangle className="w-6 h-6 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-red-400">Confirm Emergency Call</h2>
+              <h2 className="text-xl font-semibold text-foreground">Confirm Emergency Call</h2>
             </div>
             <p className="text-muted-foreground mb-6">Are you sure you want to make an emergency call? This will immediately contact emergency services.</p>
             <div className="flex space-x-3">
               <button 
-                className="flex-1 bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white px-4 py-3 rounded-xl font-medium transition-all duration-300" 
+                className="flex-1 bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-lg font-medium transition-colors" 
                 onClick={() => setShowEmergencyConfirm(false)}
               >
                 Yes, Call Emergency
               </button>
               <button 
-                className="flex-1 bg-muted hover:bg-muted/80 text-foreground px-4 py-3 rounded-xl font-medium transition-all duration-300" 
+                className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground px-4 py-3 rounded-lg font-medium transition-colors" 
                 onClick={() => setShowEmergencyConfirm(false)}
               >
                 Cancel

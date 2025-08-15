@@ -1,4 +1,5 @@
 import { Phone, PhoneIncoming, PhoneOutgoing, PhoneMissed } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 interface Call {
   id: string;
@@ -9,6 +10,7 @@ interface Call {
 }
 
 const RecentCallsWidget = () => {
+  const navigate = useNavigate();
   const calls: Call[] = [
     { id: '1', name: 'Sarah Johnson', number: '+1 234 567 8901', type: 'incoming', timeAgo: '2m ago' },
     { id: '2', name: 'Mike Chen', number: '+1 234 567 8902', type: 'outgoing', timeAgo: '15m ago' },
@@ -30,7 +32,10 @@ const RecentCallsWidget = () => {
   };
 
   return (
-  <div className="widget-card p-6 cursor-pointer text-foreground">
+    <div
+      className="widget-card p-6 cursor-pointer text-foreground"
+      onClick={() => navigate('/phone')}
+    >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Recent Calls</h3>
         <Phone className="w-5 h-5 text-accent" />

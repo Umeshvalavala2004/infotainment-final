@@ -122,10 +122,22 @@
   body {
     @apply bg-background text-foreground;
     min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
+  /* Light mode body background */
+  body {
+    background: radial-gradient(circle at 20% 80%, hsl(0 0% 98%) 0%, hsl(0 0% 96%) 50%, hsl(0 0% 94%) 100%);
+  }
+
+  /* Dark mode body background */
   .dark body {
     background: radial-gradient(circle at 20% 80%, hsl(220 15% 10%) 0%, hsl(220 15% 8%) 50%, hsl(220 15% 6%) 100%);
+  }
+
+  /* Brightness control */
+  #root {
+    transition: filter 0.3s ease;
   }
 
   /* Custom scrollbar */
@@ -157,7 +169,7 @@
 
   .widget-card:hover {
     @apply border-accent/50 scale-[1.02];
-    box-shadow: var(--shadow-glow);
+    box-shadow: 0 6px 20px hsl(0 0% 0% / 0.08);
   }
 
   /* Icon styles */
@@ -167,11 +179,18 @@
 
   .nav-icon.active {
     @apply text-accent;
+  }
+
+  .dark .nav-icon.active {
     filter: drop-shadow(0 0 8px hsl(var(--accent)));
   }
 
   /* Glowing text effect */
   .glow-text {
+    text-shadow: none;
+  }
+
+  .dark .glow-text {
     text-shadow: 0 0 10px currentColor;
   }
 
@@ -197,6 +216,17 @@
   .glass-card {
     @apply backdrop-blur-md bg-card/30 border border-border/50;
     background: linear-gradient(145deg, hsl(var(--card) / 0.3), hsl(var(--card) / 0.1));
+  }
+
+  /* Light mode specific widget styles */
+  .widget-card {
+    background: linear-gradient(145deg, hsl(0 0% 100%), hsl(0 0% 98%)) !important;
+    border-color: hsl(0 0% 90%) !important;
+  }
+
+  .widget-card:hover {
+    border-color: hsl(193 100% 55% / 0.5) !important;
+    box-shadow: 0 0 30px hsl(193 100% 55% / 0.1) !important;
   }
 
   /* Dark mode specific widget styles */

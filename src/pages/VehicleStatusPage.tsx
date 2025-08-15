@@ -5,12 +5,14 @@ import { Car, Zap, AlertTriangle, TrendingUp, Gauge, Fuel, Battery, Lock, Unlock
 import { Chart, registerables } from 'chart.js';
 import 'chartjs-adapter-date-fns';
 import { useCarStatus } from '@/context/CarStatusContext';
+import { useTheme } from '@/context/ThemeContext';
 
 // Register Chart.js components
 Chart.register(...registerables);
 
 const VehicleStatusPage = () => {
   const { carStatus, setCarStatus } = useCarStatus();
+  const { theme } = useTheme();
   
   // State variables - now synced with CarStatusContext
   const [speed, setSpeed] = useState(carStatus.speed);
@@ -27,7 +29,7 @@ const VehicleStatusPage = () => {
   const [speedReadings, setSpeedReadings] = useState(1);
   const [lastSpeed, setLastSpeed] = useState(carStatus.speed);
   const [speedStatus, setSpeedStatus] = useState('● STEADY');
-  const [speedStatusColor, setSpeedStatusColor] = useState('var(--primary-green)');
+  const [speedStatusColor, setSpeedStatusColor] = useState('hsl(var(--success))');
 
   // Alert states
   const [speedAlertEnabled, setSpeedAlertEnabled] = useState(false);
@@ -51,18 +53,21 @@ const VehicleStatusPage = () => {
   const MAX_RPM = 8000;
   const MAX_CHART_POINTS = 30;
 
-  // Constants for CSS variables
-  const CSS_VARS = {
-    bgColor: '#1a1e24',
-    panelColor: '#2c313a',
-    textColor: '#e0e0e0',
-    primaryGreen: '#28a745',
-    brightGreen: '#39ff14',
-    yellow: '#ffc107',
-    red: '#dc3545',
-    blue: '#00bfff',
-    grey: '#4e5563'
-  };
+  // Theme-aware CSS variables
+  const getThemeColors = () => ({
+    bgColor: theme === 'dark' ? 'hsl(220 15% 8%)' : 'hsl(0 0% 98%)',
+    panelColor: theme === 'dark' ? 'hsl(220 15% 12%)' : 'hsl(0 0% 100%)',
+    textColor: theme === 'dark' ? 'hsl(210 40% 95%)' : 'hsl(220 15% 8%)',
+    primaryGreen: 'hsl(var(--success))',
+    brightGreen: 'hsl(142 76% 50%)',
+    yellow: 'hsl(var(--warning))',
+    red: 'hsl(var(--destructive))',
+    blue: 'hsl(var(--accent))',
+    grey: theme === 'dark' ? 'hsl(210 20% 65%)' : 'hsl(220 15% 40%)',
+    borderColor: theme === 'dark' ? 'hsl(220 15% 20%)' : 'hsl(0 0% 90%)'
+  });
+
+  const colors = getThemeColors();
 
   // Sync local state with CarStatusContext
   useEffect(() => {
@@ -93,18 +98,18 @@ const VehicleStatusPage = () => {
               displayFormats: { second: 'H:mm:ss' } 
             },
             ticks: { 
-              color: CSS_VARS.grey, 
+              color: colors.grey, 
               maxRotation: 0, 
               minRotation: 0, 
               autoSkip: true, 
               maxTicksLimit: 6 
             },
-            grid: { color: CSS_VARS.grey }
+            grid: { color: colors.grey }
           },
           y: {
             beginAtZero: true,
-            ticks: { color: CSS_VARS.grey },
-            grid: { color: CSS_VARS.grey }
+            ticks: { color: colors.grey },
+            grid: { color: colors.grey }
           }
         },
         plugins: {
@@ -125,8 +130,8 @@ const VehicleStatusPage = () => {
             datasets: [{
               label: 'Speed',
               data: [],
-              borderColor: CSS_VARS.primaryGreen,
-              backgroundColor: 'rgba(40, 167, 69, 0.2)',
+              borderColor: colors.primaryGreen,
+              backgroundColor: `${colors.primaryGreen}33`,
               borderWidth: 2,
               tension: 0.4,
               fill: true
@@ -155,8 +160,8 @@ const VehicleStatusPage = () => {
             datasets: [{
               label: 'RPM',
               data: [],
-              borderColor: CSS_VARS.yellow,
-              backgroundColor: 'rgba(255, 193, 7, 0.2)',
+              borderColor: colors.yellow,
+              backgroundColor: `${colors.yellow}33`,
               borderWidth: 2,
               tension: 0.4,
               fill: true
@@ -185,7 +190,7 @@ const VehicleStatusPage = () => {
         rpmChartInstance.current.destroy();
       }
     };
-  }, []);
+  }, [theme, colors]);
 
   // Control functions
   const changeSpeed = (amount: number) => {
@@ -234,7 +239,7 @@ const VehicleStatusPage = () => {
           chart.data.labels.shift();
           chart.data.datasets[0].data.shift();
         }
-        chart.update('quiet');
+        chart.update();
       }
     };
 
@@ -307,35 +312,35 @@ const VehicleStatusPage = () => {
   useEffect(() => {
     if (isCharging || isLocked) {
       setSpeedStatus('● STATIONARY');
-      setSpeedStatusColor(CSS_VARS.grey);
+      setSpeedStatusColor(colors.grey);
     } else if (acceleration > 0.1) {
       setSpeedStatus('● ACCELERATING');
-      setSpeedStatusColor(CSS_VARS.primaryGreen);
+      setSpeedStatusColor(colors.primaryGreen);
     } else if (acceleration < -0.1) {
       setSpeedStatus('● BRAKING');
-      setSpeedStatusColor(CSS_VARS.yellow);
+      setSpeedStatusColor(colors.yellow);
     } else {
       setSpeedStatus('● STEADY');
-      setSpeedStatusColor(CSS_VARS.primaryGreen);
+      setSpeedStatusColor(colors.primaryGreen);
     }
-  }, [acceleration, isCharging, isLocked]);
+  }, [acceleration, isCharging, isLocked, colors]);
 
   // Calculate gauge angles
   const speedAngle = (speed / MAX_SPEED) * 240 - 120;
   const rpmAngle = (rpm / MAX_RPM) * 240 - 120;
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: CSS_VARS.bgColor, color: CSS_VARS.textColor }}>
+    <div className="min-h-screen bg-background text-foreground">
       <TopBar />
       <Navigation />
 
       <div className="pt-16 pl-20 p-6">
         {/* Header */}
         <header className="text-center mb-5">
-          <h1 className="text-4xl font-bold mb-2" style={{ color: CSS_VARS.blue, textTransform: 'uppercase', letterSpacing: '2px' }}>
+          <h1 className="text-4xl font-bold mb-2 text-accent uppercase tracking-wider">
             Advanced Vehicle Dashboard
           </h1>
-          <p className="text-lg" style={{ color: CSS_VARS.grey }}>
+          <p className="text-lg text-muted-foreground">
             Real-time speed, RPM, and battery monitoring system
           </p>
         </header>
@@ -343,42 +348,42 @@ const VehicleStatusPage = () => {
         {/* Dashboard Grid */}
         <div className="grid grid-cols-3 gap-5 max-w-7xl mx-auto">
           {/* Speed Panel */}
-          <div className="bg-panel rounded-xl p-5 border" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-            <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+          <div className="widget-card p-5">
+            <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
               Current Speed
             </h3>
             <div className="relative w-48 h-48 mx-auto mb-4 flex items-center justify-center rounded-full border-2 border-transparent transition-all duration-300"
                  style={{ 
-                   borderColor: (speedAlertEnabled && speed >= speedAlertThreshold) ? CSS_VARS.red : 'transparent',
-                   boxShadow: (speedAlertEnabled && speed >= speedAlertThreshold) ? `0 0 15px 5px ${CSS_VARS.red}, inset 0 0 15px 3px ${CSS_VARS.red}` : 'none'
+                   borderColor: (speedAlertEnabled && speed >= speedAlertThreshold) ? colors.red : 'transparent',
+                   boxShadow: (speedAlertEnabled && speed >= speedAlertThreshold) ? `0 0 15px 5px ${colors.red}, inset 0 0 15px 3px ${colors.red}` : 'none'
                  }}>
               {/* Gauge Background */}
-              <div className="absolute inset-0 rounded-full" style={{ backgroundColor: CSS_VARS.bgColor }}></div>
+              <div className="absolute inset-0 rounded-full bg-muted"></div>
               {/* Speed Needle */}
               <div className="absolute w-1 h-20 rounded-full transition-transform duration-500"
                    style={{ 
-                     backgroundColor: CSS_VARS.yellow,
+                     backgroundColor: colors.yellow,
                      transform: `rotate(${speedAngle}deg)`,
                      bottom: '50%',
                      transformOrigin: 'bottom center',
-                     boxShadow: `0 0 5px ${CSS_VARS.yellow}`
+                     boxShadow: `0 0 5px ${colors.yellow}`
                    }}></div>
               {/* Center */}
-              <div className="absolute w-4 h-4 rounded-full z-10" style={{ backgroundColor: CSS_VARS.yellow }}></div>
+              <div className="absolute w-4 h-4 rounded-full z-10" style={{ backgroundColor: colors.yellow }}></div>
               {/* Value Display */}
               <div className="relative z-5 text-center">
-                <div className="text-6xl font-bold" style={{ color: CSS_VARS.textColor }}>
+                <div className="text-6xl font-bold text-foreground">
                   {Math.round(speed)}
                 </div>
-                <div className="text-lg" style={{ color: CSS_VARS.grey }}>km/h</div>
+                <div className="text-lg text-muted-foreground">km/h</div>
                 <div className="text-sm mt-1" style={{ color: speedStatusColor }}>
                   {speedStatus}
                 </div>
               </div>
             </div>
             {/* Alert Control */}
-            <div className="flex items-center justify-center gap-2 p-2 rounded-lg" style={{ backgroundColor: CSS_VARS.bgColor }}>
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex items-center justify-center gap-2 p-2 rounded-lg bg-muted">
+              <label className="flex items-center gap-2 cursor-pointer text-foreground">
                 <input 
                   type="checkbox" 
                   checked={speedAlertEnabled}
@@ -391,46 +396,45 @@ const VehicleStatusPage = () => {
                 type="number" 
                 value={speedAlertThreshold}
                 onChange={(e) => setSpeedAlertThreshold(Number(e.target.value))}
-                className="w-16 px-2 py-1 rounded text-center"
-                style={{ backgroundColor: CSS_VARS.grey, border: `1px solid ${CSS_VARS.textColor}`, color: CSS_VARS.textColor }}
+                className="w-16 px-2 py-1 rounded text-center bg-background border border-border text-foreground"
               />
             </div>
           </div>
 
           {/* Tachometer Panel */}
-          <div className="bg-panel rounded-xl p-5 border" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-            <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+          <div className="widget-card p-5">
+            <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
               Tachometer
             </h3>
             <div className="relative w-48 h-48 mx-auto mb-4 flex items-center justify-center rounded-full border-2 border-transparent transition-all duration-300"
                  style={{ 
-                   borderColor: (rpmAlertEnabled && rpm >= rpmAlertThreshold) ? CSS_VARS.red : 'transparent',
-                   boxShadow: (rpmAlertEnabled && rpm >= rpmAlertThreshold) ? `0 0 15px 5px ${CSS_VARS.red}, inset 0 0 15px 3px ${CSS_VARS.red}` : 'none'
+                   borderColor: (rpmAlertEnabled && rpm >= rpmAlertThreshold) ? colors.red : 'transparent',
+                   boxShadow: (rpmAlertEnabled && rpm >= rpmAlertThreshold) ? `0 0 15px 5px ${colors.red}, inset 0 0 15px 3px ${colors.red}` : 'none'
                  }}>
               {/* Gauge Background */}
-              <div className="absolute inset-0 rounded-full" style={{ backgroundColor: CSS_VARS.bgColor }}></div>
+              <div className="absolute inset-0 rounded-full bg-muted"></div>
               {/* RPM Needle */}
               <div className="absolute w-1 h-20 rounded-full transition-transform duration-500"
                    style={{ 
-                     backgroundColor: CSS_VARS.yellow,
+                     backgroundColor: colors.yellow,
                      transform: `rotate(${rpmAngle}deg)`,
                      bottom: '50%',
                      transformOrigin: 'bottom center',
-                     boxShadow: `0 0 5px ${CSS_VARS.yellow}`
+                     boxShadow: `0 0 5px ${colors.yellow}`
                    }}></div>
               {/* Center */}
-              <div className="absolute w-4 h-4 rounded-full z-10" style={{ backgroundColor: CSS_VARS.yellow }}></div>
+              <div className="absolute w-4 h-4 rounded-full z-10" style={{ backgroundColor: colors.yellow }}></div>
               {/* Value Display */}
               <div className="relative z-5 text-center">
-                <div className="text-5xl font-bold" style={{ color: CSS_VARS.textColor }}>
+                <div className="text-5xl font-bold text-foreground">
                   {rpm.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                 </div>
-                <div className="text-lg" style={{ color: CSS_VARS.grey }}>RPM</div>
+                <div className="text-lg text-muted-foreground">RPM</div>
               </div>
             </div>
             {/* Alert Control */}
-            <div className="flex items-center justify-center gap-2 p-2 rounded-lg" style={{ backgroundColor: CSS_VARS.bgColor }}>
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex items-center justify-center gap-2 p-2 rounded-lg bg-muted">
+              <label className="flex items-center gap-2 cursor-pointer text-foreground">
                 <input 
                   type="checkbox" 
                   checked={rpmAlertEnabled}
@@ -443,69 +447,64 @@ const VehicleStatusPage = () => {
                 type="number" 
                 value={rpmAlertThreshold}
                 onChange={(e) => setRpmAlertThreshold(Number(e.target.value))}
-                className="w-20 px-2 py-1 rounded text-center"
-                style={{ backgroundColor: CSS_VARS.grey, border: `1px solid ${CSS_VARS.textColor}`, color: CSS_VARS.textColor }}
+                className="w-20 px-2 py-1 rounded text-center bg-background border border-border text-foreground"
               />
             </div>
           </div>
 
           {/* Vehicle Controls Panel */}
-          <div className="bg-panel rounded-xl p-5 border row-span-2" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-            <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+          <div className="widget-card p-5 row-span-2">
+            <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
               Vehicle Controls
             </h3>
             
             {/* Control Stats */}
-            <div className="flex justify-around text-center mb-5 pb-4 border-b" style={{ borderColor: CSS_VARS.grey }}>
+            <div className="flex justify-around text-center mb-5 pb-4 border-b border-border">
               <div>
-                <p className="text-xl font-bold" style={{ color: CSS_VARS.textColor }}>
-                  {Math.round(speed)} <span className="text-sm" style={{ color: CSS_VARS.grey }}>km/h</span>
+                <p className="text-xl font-bold text-foreground">
+                  {Math.round(speed)} <span className="text-sm text-muted-foreground">km/h</span>
                 </p>
-                <span className="text-sm" style={{ color: CSS_VARS.grey }}>Speed</span>
+                <span className="text-sm text-muted-foreground">Speed</span>
               </div>
               <div>
-                <p className="text-xl font-bold" style={{ color: CSS_VARS.textColor }}>
+                <p className="text-xl font-bold text-foreground">
                   {rpm.toLocaleString('en-US', { maximumFractionDigits: 0 })}
                 </p>
-                <span className="text-sm" style={{ color: CSS_VARS.grey }}>RPM</span>
+                <span className="text-sm text-muted-foreground">RPM</span>
               </div>
               <div>
-                <p className="text-xl font-bold" style={{ color: CSS_VARS.textColor }}>
+                <p className="text-xl font-bold text-foreground">
                   {batteryLevel.toFixed(1)}%
                 </p>
-                <span className="text-sm" style={{ color: CSS_VARS.grey }}>Battery</span>
+                <span className="text-sm text-muted-foreground">Battery</span>
               </div>
             </div>
 
             {/* Quick Actions */}
             <div className="mb-5">
-              <h4 className="mb-3" style={{ color: CSS_VARS.grey }}>Quick Actions</h4>
+              <h4 className="mb-3 text-muted-foreground">Quick Actions</h4>
               <div className="grid grid-cols-2 gap-2">
                 <button 
                   onClick={() => changeSpeed(10)}
-                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                  style={{ backgroundColor: CSS_VARS.primaryGreen, color: 'white' }}
+                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-success text-success-foreground"
                 >
                   +10 km/h
                 </button>
                 <button 
                   onClick={() => changeSpeed(5)}
-                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                  style={{ backgroundColor: CSS_VARS.primaryGreen, color: 'white' }}
+                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-success text-success-foreground"
                 >
                   +5 km/h
                 </button>
                 <button 
                   onClick={() => changeSpeed(-10)}
-                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                  style={{ backgroundColor: CSS_VARS.yellow, color: '#333' }}
+                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-warning text-warning-foreground"
                 >
                   -10 km/h
                 </button>
                 <button 
                   onClick={() => changeSpeed(-20)}
-                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                  style={{ backgroundColor: CSS_VARS.yellow, color: '#333' }}
+                  className="py-3 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-warning text-warning-foreground"
                 >
                   -20 km/h
                 </button>
@@ -514,7 +513,7 @@ const VehicleStatusPage = () => {
 
             {/* Custom Amount */}
             <div className="mb-5">
-              <h4 className="mb-3" style={{ color: CSS_VARS.grey }}>Custom Amount</h4>
+              <h4 className="mb-3 text-muted-foreground">Custom Amount</h4>
               <div className="space-y-2">
                 <div className="flex gap-2">
                   <input 
@@ -522,13 +521,11 @@ const VehicleStatusPage = () => {
                     value={customAccelValue}
                     onChange={(e) => setCustomAccelValue(Number(e.target.value))}
                     placeholder="Accelerate by..."
-                    className="flex-1 px-3 py-2 rounded"
-                    style={{ backgroundColor: CSS_VARS.bgColor, border: `1px solid ${CSS_VARS.grey}`, color: CSS_VARS.textColor }}
+                    className="flex-1 px-3 py-2 rounded bg-background border border-border text-foreground"
                   />
                   <button 
                     onClick={customAccel}
-                    className="py-2 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                    style={{ backgroundColor: CSS_VARS.primaryGreen, color: 'white' }}
+                    className="py-2 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-success text-success-foreground"
                   >
                     Accelerate
                   </button>
@@ -539,13 +536,11 @@ const VehicleStatusPage = () => {
                     value={customBrakeValue}
                     onChange={(e) => setCustomBrakeValue(Number(e.target.value))}
                     placeholder="Brake by..."
-                    className="flex-1 px-3 py-2 rounded"
-                    style={{ backgroundColor: CSS_VARS.bgColor, border: `1px solid ${CSS_VARS.grey}`, color: CSS_VARS.textColor }}
+                    className="flex-1 px-3 py-2 rounded bg-background border border-border text-foreground"
                   />
                   <button 
                     onClick={customBrake}
-                    className="py-2 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                    style={{ backgroundColor: CSS_VARS.yellow, color: '#333' }}
+                    className="py-2 px-4 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-warning text-warning-foreground"
                   >
                     Brake
                   </button>
@@ -555,46 +550,45 @@ const VehicleStatusPage = () => {
 
             {/* Emergency Controls */}
             <div className="mb-5">
-              <h4 className="mb-3" style={{ color: CSS_VARS.grey }}>Emergency Controls</h4>
+              <h4 className="mb-3 text-muted-foreground">Emergency Controls</h4>
               <button 
                 onClick={emergencyBrake}
-                className="w-full py-4 text-lg font-bold rounded transition-all duration-300 hover:opacity-80 active:scale-95"
-                style={{ backgroundColor: CSS_VARS.red, color: 'white' }}
+                className="w-full py-4 text-lg font-bold rounded transition-all duration-300 hover:opacity-80 active:scale-95 bg-destructive text-destructive-foreground"
               >
                 ⚠️ EMERGENCY BRAKE
               </button>
-              <p className="text-center text-xs mt-2" style={{ color: CSS_VARS.grey }}>
+              <p className="text-center text-xs mt-2 text-muted-foreground">
                 Emergency brake will rapidly reduce speed to 0 km/h
               </p>
             </div>
           </div>
 
           {/* Battery Panel (formerly Fuel Panel) */}
-          <div className="bg-panel rounded-xl p-5 border" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-            <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+          <div className="widget-card p-5">
+            <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
               Battery Level
             </h3>
             <div className="relative w-36 h-36 mx-auto mb-5 flex items-center justify-center rounded-full"
                  style={{ 
-                   borderColor: (batteryAlertEnabled && batteryLevel <= batteryAlertThreshold) ? CSS_VARS.red : 'transparent',
-                   boxShadow: (batteryAlertEnabled && batteryLevel <= batteryAlertThreshold) ? `0 0 15px 5px ${CSS_VARS.red}, inset 0 0 15px 3px ${CSS_VARS.red}` : 'none'
+                   borderColor: (batteryAlertEnabled && batteryLevel <= batteryAlertThreshold) ? colors.red : 'transparent',
+                   boxShadow: (batteryAlertEnabled && batteryLevel <= batteryAlertThreshold) ? `0 0 15px 5px ${colors.red}, inset 0 0 15px 3px ${colors.red}` : 'none'
                  }}>
               {/* Battery Gauge */}
               <div className="w-full h-full rounded-full flex items-center justify-center relative"
                    style={{
-                     background: `radial-gradient(closest-side, ${CSS_VARS.panelColor} 79%, transparent 80% 100%), conic-gradient(${CSS_VARS.primaryGreen} ${batteryLevel}%, ${CSS_VARS.grey} 0%)`
+                     background: `radial-gradient(closest-side, ${colors.panelColor} 79%, transparent 80% 100%), conic-gradient(${colors.primaryGreen} ${batteryLevel}%, ${colors.grey} 0%)`
                    }}>
                 <div className="text-center">
-                  <div className="text-4xl font-bold" style={{ color: CSS_VARS.textColor }}>
+                  <div className="text-4xl font-bold text-foreground">
                     {batteryLevel.toFixed(1)}
                   </div>
-                  <div className="text-sm" style={{ color: CSS_VARS.grey }}>%</div>
+                  <div className="text-sm text-muted-foreground">%</div>
                 </div>
               </div>
             </div>
             {/* Alert Control */}
-            <div className="flex items-center justify-center gap-2 p-2 rounded-lg mb-4" style={{ backgroundColor: CSS_VARS.bgColor }}>
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex items-center justify-center gap-2 p-2 rounded-lg mb-4 bg-muted">
+              <label className="flex items-center gap-2 cursor-pointer text-foreground">
                 <input 
                   type="checkbox" 
                   checked={batteryAlertEnabled}
@@ -607,55 +601,53 @@ const VehicleStatusPage = () => {
                 type="number" 
                 value={batteryAlertThreshold}
                 onChange={(e) => setBatteryAlertThreshold(Number(e.target.value))}
-                className="w-16 px-2 py-1 rounded text-center"
-                style={{ backgroundColor: CSS_VARS.grey, border: `1px solid ${CSS_VARS.textColor}`, color: CSS_VARS.textColor }}
+                className="w-16 px-2 py-1 rounded text-center bg-background border border-border text-foreground"
               />
             </div>
             <button 
               onClick={refuel}
-              className="w-4/5 py-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-              style={{ backgroundColor: CSS_VARS.blue, color: 'white' }}
+              className="w-4/5 py-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-accent text-accent-foreground"
             >
               Charge Battery
             </button>
           </div>
 
           {/* Stats Panel */}
-          <div className="bg-panel rounded-xl p-5 border" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-            <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+          <div className="widget-card p-5">
+            <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
               Statistics
             </h3>
             <div className="grid grid-cols-2 gap-5 text-center">
               <div>
-                <h4 className="text-sm mb-2" style={{ color: CSS_VARS.grey }}>Current Speed</h4>
-                <p className="text-2xl font-bold" style={{ color: CSS_VARS.primaryGreen }}>
-                  {Math.round(speed)} <span className="text-sm font-normal" style={{ color: CSS_VARS.grey }}>km/h</span>
+                <h4 className="text-sm mb-2 text-muted-foreground">Current Speed</h4>
+                <p className="text-2xl font-bold text-success">
+                  {Math.round(speed)} <span className="text-sm font-normal text-muted-foreground">km/h</span>
                 </p>
               </div>
               <div>
-                <h4 className="text-sm mb-2" style={{ color: CSS_VARS.grey }}>Max Recorded</h4>
-                <p className="text-2xl font-bold" style={{ color: CSS_VARS.primaryGreen }}>
-                  {Math.round(maxSpeed)} <span className="text-sm font-normal" style={{ color: CSS_VARS.grey }}>km/h</span>
+                <h4 className="text-sm mb-2 text-muted-foreground">Max Recorded</h4>
+                <p className="text-2xl font-bold text-success">
+                  {Math.round(maxSpeed)} <span className="text-sm font-normal text-muted-foreground">km/h</span>
                 </p>
               </div>
               <div>
-                <h4 className="text-sm mb-2" style={{ color: CSS_VARS.grey }}>Average Speed</h4>
-                <p className="text-2xl font-bold" style={{ color: CSS_VARS.primaryGreen }}>
-                  {(speedSum / speedReadings).toFixed(1)} <span className="text-sm font-normal" style={{ color: CSS_VARS.grey }}>km/h</span>
+                <h4 className="text-sm mb-2 text-muted-foreground">Average Speed</h4>
+                <p className="text-2xl font-bold text-success">
+                  {(speedSum / speedReadings).toFixed(1)} <span className="text-sm font-normal text-muted-foreground">km/h</span>
                 </p>
               </div>
               <div>
-                <h4 className="text-sm mb-2" style={{ color: CSS_VARS.grey }}>Acceleration</h4>
-                <p className="text-2xl font-bold" style={{ color: CSS_VARS.primaryGreen }}>
-                  {acceleration.toFixed(1)} <span className="text-sm font-normal" style={{ color: CSS_VARS.grey }}>km/h/s</span>
+                <h4 className="text-sm mb-2 text-muted-foreground">Acceleration</h4>
+                <p className="text-2xl font-bold text-success">
+                  {acceleration.toFixed(1)} <span className="text-sm font-normal text-muted-foreground">km/h/s</span>
                 </p>
               </div>
             </div>
           </div>
 
           {/* Speed Graph Panel */}
-          <div className="bg-panel rounded-xl p-5 border col-span-2" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-            <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+          <div className="widget-card p-5 col-span-2">
+            <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
               Speed Over Time
             </h3>
             <div className="h-64">
@@ -664,8 +656,8 @@ const VehicleStatusPage = () => {
           </div>
 
           {/* RPM Graph Panel */}
-          <div className="bg-panel rounded-xl p-5 border" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-            <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+          <div className="widget-card p-5">
+            <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
               RPM Over Time
             </h3>
             <div className="h-64">
@@ -675,38 +667,36 @@ const VehicleStatusPage = () => {
         </div>
 
         {/* Quick Edit Panel - All the controls from CarStatusWidget */}
-        <div className="mt-8 bg-panel rounded-xl p-6 border" style={{ backgroundColor: CSS_VARS.panelColor, borderColor: CSS_VARS.grey }}>
-          <h3 className="text-xl font-semibold mb-5 pb-2 border-b" style={{ color: CSS_VARS.blue, borderColor: CSS_VARS.grey }}>
+        <div className="mt-8 widget-card p-6">
+          <h3 className="text-xl font-semibold mb-5 pb-2 border-b border-border text-accent">
             Quick Edit Controls
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {/* Speed Control */}
             <div className="space-y-2">
-              <label className="block text-sm font-medium" style={{ color: CSS_VARS.grey }}>Speed</label>
+              <label className="block text-sm font-medium text-muted-foreground">Speed</label>
               <div className="flex gap-2">
                 <button 
                   onClick={() => changeSpeed(5)}
-                  className="flex-1 py-2 px-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                  style={{ backgroundColor: CSS_VARS.primaryGreen, color: 'white', fontSize: '14px' }}
+                  className="flex-1 py-2 px-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-success text-success-foreground text-sm"
                 >
                   +5
                 </button>
                 <button 
                   onClick={() => changeSpeed(-5)}
-                  className="flex-1 py-2 px-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
-                  style={{ backgroundColor: CSS_VARS.yellow, color: '#333', fontSize: '14px' }}
+                  className="flex-1 py-2 px-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95 bg-warning text-warning-foreground text-sm"
                 >
                   -5
                 </button>
               </div>
-              <div className="text-center py-2 rounded" style={{ backgroundColor: CSS_VARS.bgColor, border: `1px solid ${CSS_VARS.grey}`, color: CSS_VARS.textColor }}>
+              <div className="text-center py-2 rounded bg-background border border-border text-foreground">
                 {Math.round(speed)} km/h
               </div>
             </div>
 
             {/* Range Control */}
             <div className="space-y-2">
-              <label className="block text-sm font-medium" style={{ color: CSS_VARS.grey }}>Range</label>
+              <label className="block text-sm font-medium text-muted-foreground">Range</label>
               <input
                 type="number"
                 min={0}
@@ -717,15 +707,14 @@ const VehicleStatusPage = () => {
                   setRange(newRange);
                   updateCarStatus({ range: newRange });
                 }}
-                className="w-full py-2 px-3 rounded text-center"
-                style={{ backgroundColor: CSS_VARS.bgColor, border: `1px solid ${CSS_VARS.grey}`, color: CSS_VARS.textColor }}
+                className="w-full py-2 px-3 rounded text-center bg-background border border-border text-foreground"
               />
-              <div className="text-center text-sm" style={{ color: CSS_VARS.grey }}>km</div>
+              <div className="text-center text-sm text-muted-foreground">km</div>
             </div>
 
             {/* Battery Control */}
             <div className="space-y-2">
-              <label className="block text-sm font-medium" style={{ color: CSS_VARS.grey }}>Battery</label>
+              <label className="block text-sm font-medium text-muted-foreground">Battery</label>
               <input
                 type="number"
                 min={0}
@@ -736,15 +725,14 @@ const VehicleStatusPage = () => {
                   setBatteryLevel(newBattery);
                   updateCarStatus({ batteryLevel: newBattery });
                 }}
-                className="w-full py-2 px-3 rounded text-center"
-                style={{ backgroundColor: CSS_VARS.bgColor, border: `1px solid ${CSS_VARS.grey}`, color: CSS_VARS.textColor }}
+                className="w-full py-2 px-3 rounded text-center bg-background border border-border text-foreground"
               />
-              <div className="text-center text-sm" style={{ color: CSS_VARS.grey }}>%</div>
+              <div className="text-center text-sm text-muted-foreground">%</div>
             </div>
 
             {/* Gear Selection */}
             <div className="space-y-2">
-              <label className="block text-sm font-medium" style={{ color: CSS_VARS.grey }}>Gear</label>
+              <label className="block text-sm font-medium text-muted-foreground">Gear</label>
               <div className="grid grid-cols-2 gap-1">
                 {['P','R','N','D'].map(gearOption => (
                   <button
@@ -755,9 +743,9 @@ const VehicleStatusPage = () => {
                     }}
                     className="py-2 px-3 rounded text-sm font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
                     style={{
-                      backgroundColor: gear === gearOption ? CSS_VARS.blue : CSS_VARS.bgColor,
-                      color: gear === gearOption ? 'white' : CSS_VARS.textColor,
-                      border: `1px solid ${CSS_VARS.grey}`
+                      backgroundColor: gear === gearOption ? colors.blue : 'hsl(var(--background))',
+                      color: gear === gearOption ? 'white' : 'hsl(var(--foreground))',
+                      border: `1px solid ${colors.borderColor}`
                     }}
                   >
                     {gearOption}
@@ -768,7 +756,7 @@ const VehicleStatusPage = () => {
 
             {/* Lock/Unlock */}
             <div className="space-y-2">
-              <label className="block text-sm font-medium" style={{ color: CSS_VARS.grey }}>Lock</label>
+              <label className="block text-sm font-medium text-muted-foreground">Lock</label>
               <button
                 onClick={() => {
                   setIsLocked(!isLocked);
@@ -776,20 +764,20 @@ const VehicleStatusPage = () => {
                 }}
                 className="w-full py-2 px-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
                 style={{ 
-                  backgroundColor: isLocked ? CSS_VARS.red : CSS_VARS.primaryGreen, 
+                  backgroundColor: isLocked ? colors.red : colors.primaryGreen, 
                   color: 'white' 
                 }}
               >
                 {isLocked ? <Lock className="w-4 h-4 mx-auto" /> : <Unlock className="w-4 h-4 mx-auto" />}
               </button>
-              <div className="text-center text-sm" style={{ color: CSS_VARS.grey }}>
+              <div className="text-center text-sm text-muted-foreground">
                 {isLocked ? 'Locked' : 'Unlocked'}
               </div>
             </div>
 
             {/* Charging Status */}
             <div className="space-y-2">
-              <label className="block text-sm font-medium" style={{ color: CSS_VARS.grey }}>Charging</label>
+              <label className="block text-sm font-medium text-muted-foreground">Charging</label>
               <button
                 onClick={() => {
                   setIsCharging(!isCharging);
@@ -797,14 +785,14 @@ const VehicleStatusPage = () => {
                 }}
                 className="w-full py-2 px-3 rounded font-medium transition-all duration-300 hover:opacity-80 active:scale-95"
                 style={{ 
-                  backgroundColor: isCharging ? CSS_VARS.primaryGreen : CSS_VARS.bgColor, 
-                  color: isCharging ? 'white' : CSS_VARS.textColor,
-                  border: `1px solid ${CSS_VARS.grey}`
+                  backgroundColor: isCharging ? colors.primaryGreen : 'hsl(var(--background))', 
+                  color: isCharging ? 'white' : 'hsl(var(--foreground))',
+                  border: `1px solid ${colors.borderColor}`
                 }}
               >
                 <Zap className="w-4 h-4 mx-auto" />
               </button>
-              <div className="text-center text-sm" style={{ color: CSS_VARS.grey }}>
+              <div className="text-center text-sm text-muted-foreground">
                 {isCharging ? 'Charging' : 'Not Charging'}
               </div>
             </div>

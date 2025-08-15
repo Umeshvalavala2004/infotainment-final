@@ -1,5 +1,6 @@
 import WeatherWidget from './widgets/WeatherWidget';
 import MusicWidget from './widgets/MusicWidget';
+import TemperatureWidget from './widgets/TemperatureWidget';
 import CarStatusWidget from './widgets/CarStatusWidget';
 import RecentCallsWidget from './widgets/RecentCallsWidget';
 import MapPreviewWidget from './widgets/MapPreviewWidget';
@@ -23,49 +24,10 @@ const Dashboard = () => {
           <WeatherWidget />
           <MusicWidget />
           <RecentCallsWidget />
-
-          {/* Quick Actions */}
-          <div className="widget-card p-6">
-            <h3 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h3>
-            <div className="space-y-3">
-              <button className="w-full btn-automotive">Start Engine</button>
-              <button className="w-full bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg px-4 py-2 transition-colors">
-                Climate Control
-              </button>
-              <button 
-                onClick={() => navigate('/vehicle-status')}
-                className="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg px-4 py-2 transition-all duration-300 flex items-center justify-center gap-2"
-              >
-                <Gauge className="w-4 h-4" />
-                Vehicle Status
-              </button>
-              <button className="w-full bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg px-4 py-2 transition-colors">
-                Find My Car
-              </button>
-            </div>
-          </div>
+          <TemperatureWidget />
 
           {/* Row 2 - Car Status */}
           <CarStatusWidget />
-
-          {/* Speed Statistics
-          <div className="widget-card p-6 col-span-2">
-            <h3 className="text-lg font-semibold text-foreground mb-4">Speed Statistics</h3>
-            <div className="grid grid-cols-2 gap-6">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-accent mb-2">
-                  {Math.round(Math.max(90, carStatus?.speed || 0))}
-                </div>
-                <div className="text-sm text-muted-foreground">Max Recorded Speed (km/h)</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-accent mb-2">
-                  {Math.round((90 + (carStatus?.speed || 0)) / 2)}
-                </div>
-                <div className="text-sm text-muted-foreground">Average Speed (km/h)</div>
-              </div>
-            </div>
-          </div> */}
 
           {/* Notifications */}
           <div className="widget-card p-6 col-span-2">
@@ -73,7 +35,7 @@ const Dashboard = () => {
             <div className="space-y-3 max-h-64 overflow-y-auto pr-2">
 
               {/* Notification 1 */}
-              <div className="flex items-start</span> space-x-3 p-3 bg-automotive-blue/10 rounded-lg border border-automot</svg>ive-blue/20 relative">
+              <div className="flex items-start space-x-3 p-3 bg-automotive-blue/10 rounded-lg border border-automotive-blue/20 relative">
                <img src={fordlogo} alt="Update" className="w-16 h-10 rounded mt-2 object-cover" />
                 <div className="flex-1">
                   <div className="flex items-center space-x-2">

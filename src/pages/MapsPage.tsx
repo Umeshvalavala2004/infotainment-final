@@ -97,7 +97,7 @@ const MapsPage = () => {
       <main className="pt-16 pl-20 p-6">
         <div className="max-w-7xl mx-auto animate-fade-in">
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-3xl font-bold text-foreground glow-text">Maps & Navigation</h1>
+            <h1 className="text-3xl font-bold text-foreground">Maps & Navigation</h1>
 
             <form className="relative w-96" onSubmit={handleSearch}>
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />

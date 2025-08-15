@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
 
 interface ThemeContextType {
   theme: "light" | "dark";
@@ -8,15 +8,31 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    // Check localStorage first, then system preference, default to dark
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "light" || savedTheme === "dark") {
+      return savedTheme;
+    }
+    // Check system preference
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+      return "light";
+    }
+    return "dark";
+  });
 
-  React.useEffect(() => {
+  useEffect(() => {
+    // Save to localStorage
+    localStorage.setItem("theme", theme);
+    
+    // Apply theme to document
+    const root = document.documentElement;
     if (theme === "dark") {
+      root.classList.add("dark");
       document.body.classList.add("dark");
-      console.log("Dark mode enabled");
     } else {
+      root.classList.remove("dark");
       document.body.classList.remove("dark");
-      console.log("Light mode enabled");
     }
   }, [theme]);
 

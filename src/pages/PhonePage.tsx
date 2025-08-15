@@ -105,7 +105,7 @@ const PhonePage = () => {
 
       <main className="pt-16 pl-20 p-6">
         <div className="max-w-4xl mx-auto animate-fade-in">
-          <h1 className="text-3xl font-bold text-foreground mb-8 glow-text">Phone</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-8">Phone</h1>
 
           {/* Tabs */}
           <div className="flex space-x-4 mb-8">

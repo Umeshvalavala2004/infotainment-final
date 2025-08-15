@@ -1,44 +1,16 @@
-import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play, Pause, SkipBack, SkipForward, Volume2 } from 'lucide-react';
-
-interface Song {
-  title: string;
-  artist: string;
-  album: string;
-  albumArt: string;
-  duration: number;
-  currentTime: number;
-}
+import { useMusic } from '@/context/MusicContext';
 
 const MusicWidget = () => {
   const navigate = useNavigate();
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentSong, setCurrentSong] = useState<Song>({
-    title: "Midnight Drive",
-    artist: "Electric Dreams",
-    album: "Neon Nights",
-    albumArt: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop",
-    duration: 240,
-    currentTime: 45
-  });
-
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    
-    if (isPlaying) {
-      interval = setInterval(() => {
-        setCurrentSong(prev => ({
-          ...prev,
-          currentTime: prev.currentTime >= prev.duration ? 0 : prev.currentTime + 1
-        }));
-      }, 1000);
-    }
-
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isPlaying]);
+  const { 
+    isPlaying, 
+    currentSong, 
+    playPause, 
+    nextSong, 
+    previousSong 
+  } = useMusic();
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -48,10 +20,24 @@ const MusicWidget = () => {
 
   const progressPercentage = (currentSong.currentTime / currentSong.duration) * 100;
 
+  const handleWidgetClick = () => {
+    navigate('/music');
+  };
+
+  const handleControlClick = (e: React.MouseEvent, action: () => void) => {
+    e.stopPropagation(); // Prevent navigation when clicking controls
+    action();
+  };
+
+  const handlePlayPause = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent navigation when clicking play/pause
+    playPause();
+  };
+
   return (
     <div
-  className="widget-card p-6 cursor-pointer text-foreground"
-      onClick={() => navigate('/music')}
+      className="widget-card p-6 cursor-pointer text-foreground hover:bg-card/80 transition-colors"
+      onClick={handleWidgetClick}
     >
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-foreground">Now Playing</h3>
@@ -98,12 +84,15 @@ const MusicWidget = () => {
 
       {/* Controls */}
       <div className="flex items-center justify-center space-x-4">
-        <button className="w-8 h-8 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors">
+        <button 
+          onClick={(e) => handleControlClick(e, previousSong)}
+          className="w-8 h-8 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
+        >
           <SkipBack className="w-4 h-4 text-muted-foreground" />
         </button>
         
         <button 
-          onClick={() => setIsPlaying(!isPlaying)}
+          onClick={handlePlayPause}
           className="w-10 h-10 rounded-full bg-accent hover:bg-accent/90 flex items-center justify-center transition-all hover:scale-110"
         >
           {isPlaying ? (
@@ -113,7 +102,10 @@ const MusicWidget = () => {
           )}
         </button>
         
-        <button className="w-8 h-8 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors">
+        <button 
+          onClick={(e) => handleControlClick(e, nextSong)}
+          className="w-8 h-8 rounded-full bg-secondary hover:bg-accent/20 flex items-center justify-center transition-colors"
+        >
           <SkipForward className="w-4 h-4 text-muted-foreground" />
         </button>
       </div>
